@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CouchyP Rust Calculator</title>
+<style>
+:root{color-scheme:dark;--bg:#111318;--panel:#1b1f27;--panel2:#242a34;--line:#343c49;--text:#f2f4f7;--muted:#aab3c0;--accent:#f29a38;--green:#76d49a}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(135deg,#111318,#191e27);color:var(--text);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{padding:24px max(20px,calc((100vw - 1200px)/2));background:#171b22;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.brand{font-weight:900;letter-spacing:.08em;color:var(--accent);font-size:clamp(20px,3vw,30px)}header p{margin:4px 0 0;color:var(--muted)}
+main{max-width:1200px;margin:24px auto;padding:0 18px 60px;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(300px,.8fr);gap:20px;align-items:start}
+section,.summary{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px}
+h2{font-size:19px;margin:0 0 14px}h3{font-size:16px;margin:0}
+.group{border:1px solid var(--line);border-radius:12px;margin:12px 0;overflow:hidden}
+.group summary{cursor:pointer;list-style:none;padding:13px 15px;background:var(--panel2);display:flex;justify-content:space-between;align-items:center;font-weight:750}
+.group summary::-webkit-details-marker{display:none}.group summary:after{content:"＋";color:var(--accent)}.group[open] summary:after{content:"−"}
+.item{display:grid;grid-template-columns:minmax(0,1fr) 100px;gap:12px;align-items:center;padding:11px 14px;border-top:1px solid var(--line)}
+.item small{display:block;color:var(--muted);font-size:12px}.item input,.stockrow input{width:100%;background:#10141a;color:var(--text);border:1px solid #485363;border-radius:8px;padding:9px;text-align:right;font-size:16px}
+input:focus{outline:2px solid var(--accent);border-color:transparent}
+.side{position:sticky;top:112px;display:grid;gap:16px}.stat{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line)}.stat:last-child{border:0}.num{font-size:22px;font-weight:800;color:var(--green);font-variant-numeric:tabular-nums}
+.stock-toggle{display:flex;gap:9px;align-items:center;color:var(--muted);margin:10px 0 14px}.stockrow{display:grid;grid-template-columns:1fr 100px;gap:10px;align-items:center;padding:6px 0}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px}button{border:0;border-radius:9px;padding:11px 14px;font-weight:750;cursor:pointer;background:var(--accent);color:#171717}button.secondary{background:#343d4a;color:var(--text)}button:hover{filter:brightness(1.1)}
+.note{font-size:12px;color:var(--muted);margin-top:14px}.empty{color:var(--muted);font-size:14px}.footer{max-width:1200px;margin:-38px auto 30px;padding:0 18px;color:var(--muted);font-size:12px}
+@media(max-width:850px){main{grid-template-columns:1fr}.side{position:static}.item{grid-template-columns:minmax(0,1fr) 86px}header{position:static}}
+</style>
+</head>
+<body>
+<header><div class="brand">COUCHYP RUST CALCULATOR</div><p>Bootbau · Basenbau · Einrichtung · Elektrik</p></header>
+<main>
+<section>
+<h2>1. Bauteile auswählen</h2>
+<div id="groups"></div>
+<div class="actions"><button class="secondary" id="clearParts">Bauteilmengen zurücksetzen</button></div>
+</section>
+<div class="side">
+<section class="summary">
+<h2>Materialbedarf</h2>
+<div class="stat"><span>Ausgewählte Teile</span><strong id="partCount">0</strong></div>
+<div class="stat"><span>Materialarten</span><strong id="matCount">0</strong></div>
+<div id="totals"><p class="empty">Noch keine Teile ausgewählt.</p></div>
+<div class="actions"><button id="copy">Materialliste kopieren</button></div>
+<p class="note" id="copyStatus" aria-live="polite"></p>
+</section>
+<section>
+<h2>2. Vorhandene Materialien</h2>
+<label class="stock-toggle"><input type="checkbox" id="deduct"> Lagerbestand abziehen</label>
+<div id="stock" hidden></div>
+<div class="actions"><button class="secondary" id="clearStock">Lagerbestand löschen</button><button class="secondary" id="reset">Alles zurücksetzen</button></div>
+</section>
+<section>
+<h2>Hinweis</h2>
+<p class="note">Die Rezepte und Materialmengen sind eine vorläufige Datenbasis aus dem bisherigen Rechner und nicht vollständig gegen jeden aktuellen Rust-Patch geprüft. Bitte kontrolliere insbesondere Sondergegenstände und serverabhängige Rezepte im Spiel. Betriebsstoffe für den späteren Betrieb sind nicht automatisch enthalten.</p>
+<p class="note">Deine Eingaben werden lokal in diesem Browser gespeichert, solange du die Browserdaten nicht löschst.</p>
+</section>
+</div>
+</main>
+<div class="footer">CouchyP · Dein Platz auf der Couch.</div>
+<script>
+const materials=[
+ ['wood','Holz'],['lg','Low Grade Fuel'],['tarp','Stoffplane'],['metal','Metallfragmente'],
+ ['hqm','HQM'],['gears','Zahnräder'],['rope','Seile'],['stone','Steine'],['cloth','Stoff'],
+ ['sewing','Nähsets'],['scrap','Schrott'],['tech','Tech Trash'],['propane','Leerer Propantank']
+];
+const groups=[
+{name:'Bootskonstruktion',items:[
+['hull','Rumpf Quadrat',{wood:300,lg:15}],['hulltri','Rumpf Dreieck',{wood:150,lg:8}],['floor','Boden',{wood:150,lg:8}],['floorframe','Bodenrahmen',{wood:150,lg:8}],['floortri','Dreiecksboden',{wood:75,lg:4}],['wall','Wand',{wood:300,lg:15}],['door','Türöffnung',{wood:210,lg:11}],['window','Fensteröffnung',{wood:210,lg:11}],['lowwall','Niedrige Wand',{wood:150,lg:8}],['stairs','Bootstreppe',{wood:300}],['station','Bootsbau-Station',{wood:200,tarp:1}],['plan','Bootsbauplan',{wood:20}],['wheel','Steuerrad',{wood:100}],['sail','Segel',{wood:150,tarp:1}],['anchor','Anker',{wood:250}],['engine','Kleiner Bootsmotor',{lg:50,hqm:5,gears:2}],['cannon','Kanone',{wood:100,metal:200}],['ramp','Kleine Rampe',{wood:250,rope:2}],['plank','Planke',{wood:100}]
+]},
+{name:'Türen, Fenster & Gitter',items:[
+['wooddoor','Holztür',{wood:300}],['metdoor','Metalltür',{metal:150}],['woodbars','Fenstergitter Holz',{wood:50}],['metbars','Fenstergitter Metall',{metal:25}],['glass','Verstärktes Glasfenster',{metal:50}]
+]},
+{name:'Regale & Lagerung',items:[
+['largebox','Große Holzkiste',{wood:250,metal:50}],['smallbox','Kleine Holzkiste',{wood:100}],['shelf','Regal für Fässer / Kisten',{metal:50}],['smallShelf','Kleines Regal / Jump-up',{wood:100}],['locker','Spind',{wood:50,metal:100}],['fridgesmall','Kleiner Kühlschrank',{metal:50}],['fridgelarge','Großer Kühlschrank',{metal:75}]
+]},
+{name:'Pflanzen & Einrichtung',items:[
+['planterlarge','Großes Pflanzgefäß',{wood:200,tarp:2}],['plantertri','Dreieckiger Pflanzkasten',{wood:150,tarp:1}],['plantersmall','Kleines Pflanzgefäß',{wood:100,tarp:1}],['flowerpot','Blumentopf',{wood:200}],['sleepingbag','Schlafsack',{cloth:30}],['bed','Bett',{cloth:60,metal:100,sewing:2}],['composter','Komposttonne',{wood:200,tarp:2}],['smallwater','Kleiner Wasserfänger',{wood:100,metal:50,tarp:1}]
+]},
+{name:'Öfen & Versorgung',items:[
+['furnace','Ofen',{stone:200,wood:100,lg:50}],['largefurnace','Großer Ofen',{stone:500,wood:600,lg:75}],['electricfurnace','Elektrischer Ofen',{metal:200,hqm:5}],['bbq','Grill',{wood:100,metal:40}],['workbench','Werkbank T1',{wood:500,metal:100,scrap:50}],['purifier','Einfacher Wasserreiniger',{propane:1,metal:15,cloth:10}]
+]},
+{name:'Elektrik & Beleuchtung',items:[
+['solar','Solarpanel',{hqm:5,tech:1}],['smallbattery','Kleine Batterie',{hqm:5}],['mediumbattery','Mittlere Batterie',{hqm:5,tech:1}],['ceilinglight','Deckenleuchte',{metal:50}]
+]},
+{name:'Werkzeuge & Leitern',items:[
+['hammer','Bauhammer',{wood:100}],['ladder','Holzleiter',{wood:300,rope:3}]
+]}
+];
+const defaults={hull:2,hulltri:3,floor:1,wall:2,door:1,plan:1,station:1,wheel:1,sail:2,anchor:1,metdoor:1,flowerpot:2,sleepingbag:1,smallwater:1,furnace:1,workbench:1,smallbox:2,hammer:1,ladder:1,purifier:1};
+let counts={},stock={},deduct=false;
+try{const saved=JSON.parse(localStorage.getItem('couchypRustCalc')||'null');counts=saved?.counts??{...defaults};stock=saved?.stock??{};deduct=saved?.deduct??false}catch{counts={...defaults}}
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function save(){try{localStorage.setItem('couchypRustCalc',JSON.stringify({counts,stock,deduct}))}catch{}}
+function recipeText(recipe){return Object.entries(recipe).map(([id,n])=>`${n} × ${materials.find(m=>m[0]===id)[1]}`).join(' · ')}
+function renderGroups(){
+ $('groups').innerHTML=groups.map((g,gi)=>`<details class="group" open><summary>${esc(g.name)} <span class="groupcount" data-group="${gi}">0</span></summary>${g.items.map(([id,name,recipe])=>`<div class="item"><div>${esc(name)}<small>${esc(recipeText(recipe))}</small></div><input type="number" min="0" step="1" inputmode="numeric" aria-label="Anzahl ${esc(name)}" data-item="${id}" value="${counts[id]||0}"></div>`).join('')}</details>`).join('');
+ document.querySelectorAll('[data-item]').forEach(el=>el.addEventListener('input',()=>{counts[el.dataset.item]=Math.max(0,Math.floor(Number(el.value)||0));renderTotals();save()}));
+ renderTotals();
+}
+function calculate(){
+ const total={};materials.forEach(([id])=>total[id]=0);
+ let parts=0;
+ groups.flatMap(g=>g.items).forEach(([id,,recipe])=>{const n=counts[id]||0;parts+=n;Object.entries(recipe).forEach(([mat,qty])=>total[mat]=(total[mat]||0)+n*qty)});
+ return {total,parts};
+}
+function renderTotals(){
+ const {total,parts}=calculate(),active=materials.filter(([id])=>total[id]>0);
+ $('partCount').textContent=parts;$('matCount').textContent=active.length;
+ document.querySelectorAll('.groupcount').forEach(el=>{const g=groups[Number(el.dataset.group)];el.textContent=g.items.reduce((s,i)=>s+(counts[i[0]]||0),0)+' ausgewählt'});
+ $('totals').innerHTML=active.length?active.map(([id,name])=>{const need=total[id],have=stock[id]||0,missing=Math.max(0,need-(deduct?have:0));return `<div class="stat"><div><strong>${esc(name)}</strong>${deduct?`<small style="display:block;color:var(--muted)">Bedarf ${need} · Vorhanden ${have}</small>`:''}</div><span class="num">${missing.toLocaleString('de-DE')}×</span></div>`}).join(''):'<p class="empty">Noch keine Teile ausgewählt.</p>';
+ $('stock').hidden=!deduct;
+ if(deduct){$('stock').innerHTML=materials.map(([id,name])=>`<label class="stockrow"><span>${esc(name)}</span><input type="number" min="0" step="1" inputmode="numeric" aria-label="Vorhanden ${esc(name)}" data-stock="${id}" value="${stock[id]||0}"></label>`).join('');document.querySelectorAll('[data-stock]').forEach(el=>el.addEventListener('input',()=>{stock[el.dataset.stock]=Math.max(0,Math.floor(Number(el.value)||0));renderTotals();save()}))}
+}
+$('deduct').checked=deduct;$('deduct').addEventListener('change',e=>{deduct=e.target.checked;renderTotals();save()});
+$('copy').addEventListener('click',async()=>{const {total}=calculate();const lines=materials.filter(([id])=>total[id]>0).map(([id,name])=>`${name}: ${Math.max(0,total[id]-(deduct?(stock[id]||0):0))}`);const text='COUCHYP RUST – MATERIALBEDARF\n\n'+(lines.join('\n')||'Keine Bauteile ausgewählt.');try{await navigator.clipboard.writeText(text);$('copyStatus').textContent='Materialliste wurde kopiert.'}catch{$('copyStatus').textContent='Kopieren nicht möglich – bitte Browser-Berechtigung prüfen.'}});
+$('clearParts').addEventListener('click',()=>{counts={};renderGroups();save()});
+$('clearStock').addEventListener('click',()=>{stock={};renderTotals();save()});
+$('reset').addEventListener('click',()=>{counts={};stock={};deduct=false;$('deduct').checked=false;renderGroups();save()});
+renderGroups();
+</script>
+</body></html>
