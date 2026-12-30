@@ -21,7 +21,7 @@ input:focus{outline:2px solid var(--accent);border-color:transparent}
 .side{position:sticky;top:112px;display:grid;gap:16px}.stat{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line)}.stat:last-child{border:0}.num{font-size:22px;font-weight:800;color:var(--green);font-variant-numeric:tabular-nums}
 .stock-toggle{display:flex;gap:9px;align-items:center;color:var(--muted);margin:10px 0 14px}.stockrow{display:grid;grid-template-columns:1fr 100px;gap:10px;align-items:center;padding:6px 0}
 .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px}button{border:0;border-radius:9px;padding:11px 14px;font-weight:750;cursor:pointer;background:var(--accent);color:#171717}button.secondary{background:#343d4a;color:var(--text)}button:hover{filter:brightness(1.1)}
-.note{font-size:12px;color:var(--muted);margin-top:14px}.empty{color:var(--muted);font-size:14px}.footer{max-width:1200px;margin:-38px auto 30px;padding:0 18px;color:var(--muted);font-size:12px}
+.note{font-size:12px;color:var(--muted);margin-top:14px}.not-placeable{margin-top:16px;padding:13px 15px;border:1px solid #735b3d;background:#29241e;border-radius:10px;color:var(--muted)}.not-placeable strong{display:block;color:var(--accent);margin-bottom:5px}.not-placeable p{margin:0;font-size:13px}.empty{color:var(--muted);font-size:14px}.footer{max-width:1200px;margin:-38px auto 30px;padding:0 18px;color:var(--muted);font-size:12px}
 @media(max-width:850px){main{grid-template-columns:1fr}.side{position:static}.item{grid-template-columns:minmax(0,1fr) 86px}header{position:static}}
 </style>
 </head>
@@ -35,6 +35,10 @@ input:focus{outline:2px solid var(--accent);border-color:transparent}
 <h2>1. Bauteile auswählen</h2>
 <div id="groups"></div>
 <div class="actions"><button class="secondary" id="clearParts">Bauteilmengen zurücksetzen</button></div>
+<div class="not-placeable">
+  <strong>Nicht auf dem Boot platzierbar</strong>
+  <p>Nicht als Bootsausstattung verfügbar: Wasserfänger, Kompostbehälter, Wasserfass, Deckenleuchten, große Öfen, Tool Cupboards, hohe Außenwände, automatische Türme, SAM-Sites, CCTV-Kameras, Door Controller und Windräder. Diese Gegenstände werden nicht in die Materialberechnung aufgenommen.</p>
+</div>
 </section>
 <div class="side">
 <section class="summary">
@@ -53,61 +57,92 @@ input:focus{outline:2px solid var(--accent);border-color:transparent}
 </section>
 <section>
 <h2>Hinweis</h2>
-<p class="note">Die Rezepte und Materialmengen sind eine vorläufige Datenbasis aus dem bisherigen Rechner und nicht vollständig gegen jeden aktuellen Rust-Patch geprüft. Bitte kontrolliere insbesondere Sondergegenstände und serverabhängige Rezepte im Spiel. Betriebsstoffe für den späteren Betrieb sind nicht automatisch enthalten.</p>
+<p class="note">Die verifizierten Crafting-Kosten basieren auf RustHelp (rusthelp.com/de/browse/building). Es werden nur Gegenstände mit hinterlegten Crafting-Kosten angezeigt. Dekoration und Musikinhalte sind bewusst ausgelassen. Boot-Module und Platzierbarkeit können je nach Spielversion oder modifiziertem Server abweichen. Betriebsstoffe für den späteren Betrieb sind nicht automatisch enthalten.</p>
 <p class="note">Deine Eingaben werden lokal in diesem Browser gespeichert, solange du die Browserdaten nicht löschst.</p>
 </section>
 </div>
 </main>
 <div class="footer" style="text-align:center;padding-top:18px">
   
-  <div><strong>CouchyP</strong> · Dein Platz auf der Couch.</div>
+  <div><strong>CouchyP</strong> · Dein Platz auf der Couch.</div><div style="margin-top:5px;color:var(--muted);font-size:12px">Rust Calculator · Version 1.3.16 – Bereinigte Itemliste</div>
   <div style="margin-top:6px"><a href="https://www.couchyp.de" target="_blank" rel="noopener noreferrer" style="color:var(--accent);font-weight:700;text-decoration:none">www.couchyp.de</a></div>
 </div>
 <script>
 const materials=[
  ['wood','Holz'],['lg','Low Grade Fuel'],['tarp','Stoffplane'],['metal','Metallfragmente'],
  ['hqm','HQM'],['gears','Zahnräder'],['rope','Seile'],['stone','Steine'],['cloth','Stoff'],
- ['sewing','Nähsets'],['scrap','Schrott'],['tech','Tech Trash'],['propane','Leerer Propantank']
+ ['sewing','Nähsets'],['leather','Leder'],['scrap','Schrott'],['tech','Tech Trash'],['propane','Leerer Propantank'],
+ ['pipe','Metallrohr'],['targeting','Targeting Computer'],['rfbroadcaster','RF Broadcaster'],
+ ['rfreceiver','RF Receiver'],['unknown','Nicht verifizierte Materialien']
 ];
 const groups=[
-{name:'Bootskonstruktion',items:[
-['hull','Rumpf Quadrat',{wood:300,lg:15}],['hulltri','Rumpf Dreieck',{wood:150,lg:8}],['floor','Boden',{wood:150,lg:8}],['floorframe','Bodenrahmen',{wood:150,lg:8}],['floortri','Dreiecksboden',{wood:75,lg:4}],['wall','Wand',{wood:300,lg:15}],['door','Türöffnung',{wood:210,lg:11}],['window','Fensteröffnung',{wood:210,lg:11}],['lowwall','Niedrige Wand',{wood:150,lg:8}],['stairs','Bootstreppe',{wood:300}],['station','Bootsbau-Station',{wood:200,tarp:1}],['plan','Bootsbauplan',{wood:20}],['wheel','Steuerrad',{wood:100}],['sail','Segel',{wood:150,tarp:1}],['anchor','Anker',{wood:250}],['engine','Kleiner Bootsmotor',{lg:50,hqm:5,gears:2}],['cannon','Kanone',{wood:100,metal:200}],['ramp','Kleine Rampe',{wood:250,rope:2}],['plank','Planke',{wood:100}]
+{name:'Bootsmodule',items:[
+['wheel','Steuerrad',{wood:100}],['sail','Segel',{wood:150,tarp:1}],
+['engine','Kleiner Bootsmotor',{hqm:5,gears:2,lg:50}],['anchor','Anker',{wood:250}],
+['cannon','Kanone',{wood:100,metal:200}],['ramp','Kleine Rampe',{wood:250,rope:2}],
+['plank','Planke',{wood:100}],['ladder','Holzleiter',{wood:300,rope:3}]
 ]},
-{name:'Türen, Fenster & Gitter',items:[
-['wooddoor','Holztür',{wood:300}],['metdoor','Metalltür',{metal:150}],['woodbars','Fenstergitter Holz',{wood:50}],['metbars','Fenstergitter Metall',{metal:25}],['glass','Verstärktes Glasfenster',{metal:50}]
+{name:'Lager & Einrichtung',items:[
+['largebox','Große Holzkiste',{wood:250,metal:50}],['smallbox','Kleine Holzkiste',{wood:100}],
+['wickerbarrel','Weidenfass / Wicker Barrel',{wood:300,metal:75}],
+['barrelh','Lagerfass horizontal',{wood:300,metal:75}],['barrelv','Lagerfass vertikal',{wood:300,metal:75}],
+['locker','Spind / Locker',{metal:100,wood:50}],['fridge','Kühlschrank',{metal:150}],
+['shelfsmall','Kleines Regal / Jump-up',{wood:50}],['improvisedShelf','Improvisiertes Regal',{metal:50}]
 ]},
-{name:'Regale & Lagerung',items:[
-['largebox','Große Holzkiste',{wood:250,metal:50}],['smallbox','Kleine Holzkiste',{wood:100}],['shelf','Regal für Fässer / Kisten',{metal:50}],['smallShelf','Kleines Regal / Jump-up',{wood:100}],['locker','Spind',{wood:50,metal:100}],['fridgesmall','Kleiner Kühlschrank',{metal:50}],['fridgelarge','Großer Kühlschrank',{metal:75}]
+{name:'Crafting & Schmelzen',items:[
+['workbench','Werkbank T1',{wood:500,metal:100,scrap:50}],
+['workbench2','Werkbank T2',{metal:500,hqm:25,scrap:500}],
+['workbench3','Werkbank T3',{metal:1000,hqm:100,scrap:1250}],
+['furnace','Ofen',{stone:200,wood:100,lg:50}],
+['electricfurnace','Elektrischer Ofen',{hqm:5,metal:200}],
+['repairbench','Reparaturbank',{metal:125}],['researchtable','Forschungstisch',{metal:200,scrap:20}],
+['mixingtable','Mischtisch',{wood:200,metal:100}],
+['cookingstation','Kochwerkbank',{metal:200,stone:200,wood:100}],
+['bbq','Grill',{metal:40,wood:100}],['campfire','Lagerfeuer',{wood:100}]
 ]},
-{name:'Pflanzen & Einrichtung',items:[
-['planterlarge','Großes Pflanzgefäß',{wood:200,tarp:2}],['plantertri','Dreieckiger Pflanzkasten',{wood:150,tarp:1}],['plantersmall','Kleines Pflanzgefäß',{wood:100,tarp:1}],['flowerpot','Blumentopf',{wood:200}],['sleepingbag','Schlafsack',{cloth:30}],['bed','Bett',{cloth:60,metal:100,sewing:2}],['composter','Komposttonne',{wood:200,tarp:2}],['smallwater','Kleiner Wasserfänger',{wood:100,metal:50,tarp:1}]
+{name:'Wasser, Farming & Elektrik',items:[
+['purifier','Wasserreiniger',{pipe:1,metal:15,cloth:10}],
+['planterlarge','Große Pflanzkiste',{wood:200,tarp:2}],['sprinkler','Sprinkler',{metal:75}],
+['solar','Großes Solarpanel',{hqm:5,tech:1}],['smallbattery','Kleine Batterie',{hqm:5}],
+['mediumbattery','Mittlere Batterie',{hqm:5,tech:1}],['largebattery','Große Batterie',{hqm:10,tech:2}],
+['branch','Elektrische Abzweigung',{metal:75}],['rootcombiner','Quellenverbinder',{metal:75}],['switch','Schalter',{metal:100}],['splitter','Splitter',{metal:100}],['cabletool','Kabelwerkzeug',{hqm:2}],['hose','Schlauchwerkzeug',{hqm:2}],['fluidconnector','Flüssigkeitsverbinder',{metal:75}],['fluidsplitter','Flüssigkeitssplitter',{metal:75}],['fluidpump','Flüssigkeitsschalter & Pumpe',{metal:150}],
 ]},
-{name:'Öfen & Versorgung',items:[
-['furnace','Ofen',{stone:200,wood:100,lg:50}],['largefurnace','Großer Ofen',{stone:500,wood:600,lg:75}],['electricfurnace','Elektrischer Ofen',{metal:200,hqm:5}],['bbq','Grill',{wood:100,metal:40}],['workbench','Werkbank T1',{wood:500,metal:100,scrap:50}],['purifier','Einfacher Wasserreiniger',{propane:1,metal:15,cloth:10}]
+{name:'Spawns & Türen',items:[
+['sleepingbag','Schlafsack',{cloth:30}],['bed','Bett',{cloth:60,metal:100,sewing:2}],
+['wooddoor','Holztür',{wood:300}],['metdoor','Metalltür',{metal:150}],
+['lock','Schloss / Türschloss',{wood:75}],['codelock','Codeschloss',{metal:100}],['reinforcedglasswindow','Verstärktes Glasfenster',{metal:50}],
+
+
+
+
+
+['computer','Computerstation',{hqm:5,targeting:1,rfbroadcaster:1,rfreceiver:1}],
+
 ]},
-{name:'Elektrik & Beleuchtung',items:[
-['solar','Solarpanel',{hqm:5,tech:1}],['smallbattery','Kleine Batterie',{hqm:5}],['mediumbattery','Mittlere Batterie',{hqm:5,tech:1}],['ceilinglight','Deckenleuchte',{metal:50}]
-]},
-{name:'Werkzeuge & Leitern',items:[
-['hammer','Bauhammer',{wood:100}],['ladder','Holzleiter',{wood:300,rope:3}]
+{name:'Fallen & Deckung',items:[
+['flameturret','Flammenwerferturm',{metal:200,propane:2,gears:1}],
+['shotguntrap','Shotgun Trap',{wood:500,metal:250,gears:2,rope:2}],
+['snaptrap','Schnappfalle',{metal:50,gears:1}],['spiketrap','Holz-Bodenstacheln',{wood:150}],
+['sandbag','Sandsackbarrikade',{stone:50,cloth:5}],['woodbarricade','Holzbarrikade',{wood:300,rope:1}],
+['stonebarricade','Steinbarrikade',{stone:100}]
 ]}
 ];
 const defaults={};
 let counts={},stock={},deduct=false;
-try{const saved=JSON.parse(localStorage.getItem('couchypRustCalc_v2')||'null');counts=saved?.counts??{...defaults};stock=saved?.stock??{};deduct=saved?.deduct??false}catch{counts={...defaults}}
+try{const saved=JSON.parse(localStorage.getItem('couchypRustCalc_v3_1')||'null');counts=saved?.counts??{...defaults};stock=saved?.stock??{};deduct=saved?.deduct??false}catch{counts={...defaults}}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function save(){try{localStorage.setItem('couchypRustCalc_v2',JSON.stringify({counts,stock,deduct}))}catch{}}
+function save(){try{localStorage.setItem('couchypRustCalc_v3_1',JSON.stringify({counts,stock,deduct}))}catch{}}
 function recipeText(recipe){return Object.entries(recipe).map(([id,n])=>`${n} × ${materials.find(m=>m[0]===id)[1]}`).join(' · ')}
 function renderGroups(){
- $('groups').innerHTML=groups.map((g,gi)=>`<details class="group" open><summary>${esc(g.name)} <span class="groupcount" data-group="${gi}">0</span></summary>${g.items.map(([id,name,recipe])=>`<div class="item"><div>${esc(name)}<small>${esc(recipeText(recipe))}</small></div><input type="number" min="0" step="1" inputmode="numeric" aria-label="Anzahl ${esc(name)}" data-item="${id}" value="${counts[id]||0}"></div>`).join('')}</details>`).join('');
+ $('groups').innerHTML=groups.map((g,gi)=>`<details class="group" open><summary>${esc(g.name)} <span class="groupcount" data-group="${gi}">0</span></summary>${g.items.map(([id,name,recipe])=>`<div class="item"><div>${esc(name)}<small>${recipe?esc(recipeText(recipe)):'Crafting-Kosten bei RustHelp nicht eindeutig hinterlegt – nicht in der Summe enthalten'}</small></div><input type="number" min="0" step="1" inputmode="numeric" aria-label="Anzahl ${esc(name)}" data-item="${id}" value="${counts[id]||0}"></div>`).join('')}</details>`).join('');
  document.querySelectorAll('[data-item]').forEach(el=>el.addEventListener('input',()=>{counts[el.dataset.item]=Math.max(0,Math.floor(Number(el.value)||0));renderTotals();save()}));
  renderTotals();
 }
 function calculate(){
  const total={};materials.forEach(([id])=>total[id]=0);
  let parts=0;
- groups.flatMap(g=>g.items).forEach(([id,,recipe])=>{const n=counts[id]||0;parts+=n;Object.entries(recipe).forEach(([mat,qty])=>total[mat]=(total[mat]||0)+n*qty)});
+ groups.flatMap(g=>g.items).forEach(([id,,recipe])=>{const n=counts[id]||0;parts+=n;if(recipe)Object.entries(recipe).forEach(([mat,qty])=>total[mat]=(total[mat]||0)+n*qty)});
  return {total,parts};
 }
 function renderTotals(){
